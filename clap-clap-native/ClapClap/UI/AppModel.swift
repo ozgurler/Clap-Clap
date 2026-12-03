@@ -179,7 +179,8 @@ final class AppModel: ObservableObject {
 
     private func start(mode: GameMode, pattern: [Move], speed: SpeedProfile, goal: Int?, goalLabel: String?) {
         let setup = RoundSetup(pattern: pattern, speed: speed, goal: goal, partner: currentPartner,
-                               themeID: save.theme, burstID: save.burst, showWords: save.showWords)
+                               themeID: save.theme, burstID: save.burst, showWords: save.showWords,
+                               guideFirstCycleOnly: mode == .classic && !save.showWords)
         let s = GameSession(mode: mode, setup: setup, goalLabel: goalLabel)
         s.scene.onScore = { [weak s] score, stars in
             s?.score = score

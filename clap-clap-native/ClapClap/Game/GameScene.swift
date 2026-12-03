@@ -9,6 +9,8 @@ struct RoundSetup {
     var themeID: String
     var burstID: String
     var showWords: Bool
+    /// With words off in a classic cycle, the picture of each move goes away after one pass.
+    var guideFirstCycleOnly: Bool = false
 }
 
 struct RoundOutcome {
@@ -57,6 +59,7 @@ final class GameScene: SKScene {
     private var ringRadius: CGFloat = 100
     private var built = false
     private var holdingPose = false
+    private var cuesShown = 0
     private var finished = false
     private var countingDown = false
     private var userPaused = false
@@ -68,11 +71,12 @@ final class GameScene: SKScene {
         self.theme = SceneTheme.named(setup.themeID)
         self.partnerNode = PartnerNode(partner: setup.partner)
         let oppSkin = UIColor(hex: setup.partner.skin), oppHi = UIColor(hex: setup.partner.skinHi)
-        oppRight = HandNode(back: false, skin: oppSkin, highlight: oppHi)
-        oppLeft = HandNode(back: false, skin: oppSkin, highlight: oppHi)
+        let oppSleeve = UIColor(hex: setup.partner.outfit)
+        oppRight = HandNode(back: false, skin: oppSkin, highlight: oppHi, sleeve: oppSleeve)
+        oppLeft = HandNode(back: false, skin: oppSkin, highlight: oppHi, sleeve: oppSleeve)
         let mySkin = UIColor(hex: "F2B98E"), myHi = UIColor(hex: "FFD9B8")
-        myRight = HandNode(back: true, skin: mySkin, highlight: myHi)
-        myLeft = HandNode(back: true, skin: mySkin, highlight: myHi)
+        myRight = HandNode(back: true, skin: mySkin, highlight: myHi, sleeve: Palette.coral)
+        myLeft = HandNode(back: true, skin: mySkin, highlight: myHi, sleeve: Palette.teal)
         super.init(size: CGSize(width: 390, height: 844))
         scaleMode = .resizeFill
     }
@@ -163,10 +167,10 @@ final class GameScene: SKScene {
             holder.addChild(pill)
             holder.addChild(label)
             holder.zPosition = 20
-            holder.isHidden = !setup.showWords
+            holder.isHidden = !(setup.showWords || setup.guideFirstCycleOnly)
             addChild(holder)
         }
-        cueLabel.isHidden = !setup.showWords
+        cueLabel.isHidden = !(setup.showWords || setup.guideFirstCycleOnly)
         cueLabel.alpha = 0
         glyphHolder.alpha = 0
         dotsHolder.alpha = 0
@@ -210,9 +214,9 @@ final class GameScene: SKScene {
         place(oppLeft, at: CGPoint(x: cx + field * 0.28, y: oppY), rotation: -5, width: oppWidth, mirror: 1)
 
         // Your hands come up from the bottom corners, backs toward you.
-        let myWidth = field * 0.53
+        let myWidth = field * 0.46
         let myHeight = myWidth * 1.35
-        let myY = safeBottom * 0.4 - h * 0.13 + myHeight / 2
+        let myY = safeBottom * 0.4 - h * 0.05 + myHeight / 2
         place(myRight, at: CGPoint(x: cx + field * 0.315, y: myY), rotation: 13, width: myWidth, mirror: 1)
         place(myLeft, at: CGPoint(x: cx - field * 0.315, y: myY), rotation: -13, width: myWidth, mirror: -1)
 
@@ -461,15 +465,21 @@ final class GameScene: SKScene {
         cueLabel.setScale(1.14)
         cueLabel.run(.scale(to: 1, duration: 0.11), withKey: "pop")
 
+        cuesShown += 1
+        let guided = !(setup.guideFirstCycleOnly && cuesShown > setup.pattern.count)
         glyphHolder.removeAllChildren()
-        let glyph = MoveGlyphNode(move: move, dot: (setup.showWords ? 13 : 26) * unit)
+        glyphHolder.isHidden = !guided
+        let words = setup.showWords || (setup.guideFirstCycleOnly && guided)
+        cueLabel.isHidden = !words
+        if !guided { leftHint.isHidden = true; rightHint.isHidden = true }
+        let glyph = MoveGlyphNode(move: move, dot: (words ? 13 : 26) * unit)
         glyphHolder.addChild(glyph)
-        glyphHolder.position.y = ringTrack.position.y + (setup.showWords ? -34 * unit : 0)
+        glyphHolder.position.y = ringTrack.position.y + (words ? -34 * unit : 0)
 
         for (i, node) in dotsHolder.children.enumerated() {
             guard let dot = node as? SKShapeNode else { continue }
             let on = i == index
-            dot.fillColor = on ? colour : Palette.panel
+            dot.fillColor = on ? (guided ? colour : Palette.ink) : Palette.panel
             dot.run(.scale(to: on ? 1.5 : 1, duration: 0.12))
         }
     }
@@ -506,22 +516,22 @@ final class GameScene: SKScene {
         switch target {
         case .right:   // your right hand meets their right, which is on your left
             let p = CGPoint(x: cx, y: y)
-            pose(myRight, to: CGPoint(x: p.x + 14 * u, y: p.y - 52 * u), rotation: 17, scale: 0.9)
-            pose(oppRight, to: CGPoint(x: p.x - 12 * u, y: p.y + 40 * u), rotation: 10, scale: 1.14)
+            pose(myRight, to: CGPoint(x: p.x + 10 * u, y: p.y - 54 * u), rotation: 12, scale: 0.9)
+            pose(oppRight, to: CGPoint(x: p.x - 4 * u, y: p.y + 62 * u), rotation: 6, scale: 1.3)
             if !stay { settle(myRight, after: 0.19); settle(oppRight, after: 0.19) }
             points = [p]
         case .left:
             let p = CGPoint(x: cx, y: y)
-            pose(myLeft, to: CGPoint(x: p.x - 14 * u, y: p.y - 52 * u), rotation: -17, scale: 0.9)
-            pose(oppLeft, to: CGPoint(x: p.x + 12 * u, y: p.y + 40 * u), rotation: -10, scale: 1.14)
+            pose(myLeft, to: CGPoint(x: p.x - 10 * u, y: p.y - 54 * u), rotation: -12, scale: 0.9)
+            pose(oppLeft, to: CGPoint(x: p.x + 4 * u, y: p.y + 62 * u), rotation: -6, scale: 1.3)
             if !stay { settle(myLeft, after: 0.19); settle(oppLeft, after: 0.19) }
             points = [p]
         case .both:    // straight across: your right meets their left, and the other way round
             let pr = CGPoint(x: cx + 84 * u, y: y + 4 * u), pl = CGPoint(x: cx - 84 * u, y: y + 4 * u)
-            pose(myRight, to: CGPoint(x: pr.x, y: pr.y - 50 * u), rotation: 5, scale: 0.91)
-            pose(oppLeft, to: CGPoint(x: pr.x, y: pr.y + 38 * u), rotation: -2, scale: 1.12)
-            pose(myLeft, to: CGPoint(x: pl.x, y: pl.y - 50 * u), rotation: -5, scale: 0.91)
-            pose(oppRight, to: CGPoint(x: pl.x, y: pl.y + 38 * u), rotation: 2, scale: 1.12)
+            pose(myRight, to: CGPoint(x: pr.x, y: pr.y - 54 * u), rotation: 4, scale: 0.9)
+            pose(oppLeft, to: CGPoint(x: pr.x, y: pr.y + 58 * u), rotation: -2, scale: 1.3)
+            pose(myLeft, to: CGPoint(x: pl.x, y: pl.y - 54 * u), rotation: -4, scale: 0.9)
+            pose(oppRight, to: CGPoint(x: pl.x, y: pl.y + 58 * u), rotation: 2, scale: 1.3)
             if !stay { for hand in [myRight, myLeft, oppRight, oppLeft] { settle(hand, after: 0.19) } }
             points = [pr, pl]
         }

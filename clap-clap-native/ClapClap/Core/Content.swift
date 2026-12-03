@@ -25,8 +25,8 @@ public let partners: [Partner] = [
             skin: "A9714B", skinHi: "C68F63", hair: "2B1B12", outfit: "7C5CD6", accent: "C9B6F5", unlockScore: 0, price: 0),
     Partner(id: "rex", name: "Rex", trait: "Loves the BOTH claps best", look: "hood",
             skin: "E8B48C", skinHi: "FFD2AE", hair: "4A3324", outfit: "3FAE5A", accent: "2FBFA0", unlockScore: 40, price: 150),
-    Partner(id: "mo", name: "Grandpa Mo", trait: "Been clapping for seventy years", look: "beard",
-            skin: "D9A57A", skinHi: "F0C39A", hair: "F2EDE4", outfit: "4A7BC8", accent: "E9E4DA", unlockScore: 60, price: 250),
+    Partner(id: "mo", name: "Beep", trait: "Runs on claps and batteries", look: "robot",
+            skin: "B9C6D8", skinHi: "E6EDF6", hair: "7D8CA3", outfit: "4A7BC8", accent: "FFC53D", unlockScore: 60, price: 250),
 ]
 
 public func partner(id: String) -> Partner {

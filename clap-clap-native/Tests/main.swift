@@ -272,10 +272,10 @@ do {   // buying
     let rex = partner(id: "rex"), mo = partner(id: "mo")
     check(!s.isUnlocked(rex), "Rex starts locked")
     check(s.buy(partner: rex) && s.coins == 50 && s.isUnlocked(rex), "150 coins buy Rex")
-    check(!s.buy(partner: mo) && s.coins == 50 && !s.isUnlocked(mo), "cannot afford Grandpa Mo")
+    check(!s.buy(partner: mo) && s.coins == 50 && !s.isUnlocked(mo), "cannot afford Beep")
     check(s.buy(partner: rex) && s.coins == 50, "buying twice costs nothing")
     s.best = 60
-    check(s.isUnlocked(mo), "a best of 60 unlocks Grandpa Mo for free")
+    check(s.isUnlocked(mo), "a best of 60 unlocks Beep for free")
     let hearts = shopItems.first { $0.id == "burst.hearts" }!
     check(!s.owns(hearts) && !s.buy(item: hearts), "50 coins cannot buy 60-coin hearts")
     s.coins = 60

@@ -152,47 +152,47 @@ final class HandNode: SKNode {
     private var skinShapes: [SKShapeNode] = []
     private var highlight: SKShapeNode?
 
-    init(back: Bool, skin: UIColor, highlight hi: UIColor, nail: UIColor = UIColor(hex: "FFE7CE")) {
+    /// A soft cartoon hand: chubby fingers under one shared outline, with a sleeve cuff at the wrist.
+    init(back: Bool, skin: UIColor, highlight hi: UIColor, sleeve: UIColor = Palette.panel) {
         super.init()
         addChild(art)
         let c = HandNode.canvas
         let ink = Palette.ink
         let pieces: [CGPath] = [
-            c.roundRect(x: 64, y: 206, w: 72, h: 64, r: 26),                                   // wrist
-            c.path("M40 138 q-16 40 12 66 l24 -12 q-24 -22 -18 -54 Z"),                        // thumb
-            c.roundRect(x: 55, y: 26, w: 28, h: 114, r: 14, rotate: -4, about: CGPoint(x: 69, y: 83)),
-            c.roundRect(x: 87, y: 12, w: 29, h: 128, r: 14.5),
-            c.roundRect(x: 118, y: 22, w: 27, h: 120, r: 13.5, rotate: 3, about: CGPoint(x: 131, y: 82)),
-            c.roundRect(x: 146, y: 47, w: 23, h: 98, r: 11.5, rotate: 7, about: CGPoint(x: 157, y: 96)),
-            c.roundRect(x: 48, y: 96, w: 126, h: 128, r: 36),                                  // palm
+            c.roundRect(x: 70, y: 196, w: 66, h: 60, r: 22),                                              // wrist
+            c.roundRect(x: 20, y: 118, w: 40, h: 82, r: 20, rotate: -30, about: CGPoint(x: 52, y: 186)),   // thumb
+            c.roundRect(x: 47, y: 54, w: 32, h: 100, r: 16, rotate: -5, about: CGPoint(x: 63, y: 140)),
+            c.roundRect(x: 80, y: 40, w: 33, h: 110, r: 16.5),
+            c.roundRect(x: 114, y: 50, w: 32, h: 104, r: 16, rotate: 4, about: CGPoint(x: 130, y: 140)),
+            c.roundRect(x: 144, y: 78, w: 28, h: 82, r: 14, rotate: 10, about: CGPoint(x: 158, y: 150)),
+            c.roundRect(x: 44, y: 108, w: 126, h: 116, r: 46),                                             // palm
         ]
-        for (i, p) in pieces.enumerated() {
-            let s = shape(p, fill: skin, stroke: ink, line: 7, z: CGFloat(i))
+        // Outline pass first, then the fills on top, so the hand reads as one shape.
+        for p in pieces { art.addChild(shape(p, fill: ink, stroke: ink, line: 12, z: 0)) }
+        for p in pieces {
+            let s = shape(p, fill: skin, z: 0.1)
             skinShapes.append(s)
             art.addChild(s)
         }
+        // Light lines where the fingers meet the palm keep them from melting together.
+        for d in ["M80 120 V150", "M113.5 116 V150", "M146 124 V152"] {
+            art.addChild(shape(c.path(d), stroke: ink.withAlphaComponent(0.22), line: 3.5, z: 0.2))
+        }
+        let glow: SKShapeNode
         if back {
-            let glow = shape(c.ellipse(cx: 104, cy: 152, rx: 54, ry: 48), fill: hi.withAlphaComponent(0.42), z: 10)
-            highlight = glow
-            art.addChild(glow)
-            let nails: [CGPath] = [
-                c.roundRect(x: 61, y: 33, w: 17, h: 20, r: 7.5, rotate: -4, about: CGPoint(x: 69, y: 43)),
-                c.roundRect(x: 93, y: 19, w: 18, h: 21, r: 8),
-                c.roundRect(x: 123, y: 29, w: 17, h: 20, r: 7.5, rotate: 3, about: CGPoint(x: 131, y: 39)),
-                c.roundRect(x: 150, y: 52, w: 15, h: 18, r: 7, rotate: 7, about: CGPoint(x: 157, y: 61)),
-            ]
-            for p in nails { art.addChild(shape(p, fill: nail, stroke: ink, line: 3.4, z: 11)) }
-            for d in ["M61 124 q9 -7 18 0", "M92 118 q10 -7 19 0", "M123 122 q9 -7 18 0", "M149 130 q8 -6 16 0"] {
-                art.addChild(shape(c.path(d), stroke: ink.withAlphaComponent(0.4), line: 4, z: 11))
-            }
+            glow = shape(c.ellipse(cx: 104, cy: 162, rx: 46, ry: 40), fill: hi.withAlphaComponent(0.45), z: 0.3)
         } else {
-            let glow = shape(c.ellipse(cx: 112, cy: 162, rx: 50, ry: 44), fill: hi.withAlphaComponent(0.5), z: 10)
-            highlight = glow
-            art.addChild(glow)
-            for d in ["M72 134 Q102 152 148 140", "M68 156 Q100 174 150 160", "M78 210 Q64 182 82 152"] {
-                art.addChild(shape(c.path(d), stroke: ink.withAlphaComponent(0.45), line: 4, z: 11))
+            glow = shape(c.ellipse(cx: 108, cy: 168, rx: 40, ry: 36), fill: hi.withAlphaComponent(0.6), z: 0.3)
+            // Soft finger pads instead of palm lines.
+            for (x, y) in [(63.0, 74.0), (96.5, 60.0), (130.0, 70.0), (158.0, 96.0)] {
+                art.addChild(shape(c.ellipse(cx: x, cy: y, rx: 8, ry: 9), fill: hi.withAlphaComponent(0.5), z: 0.3))
             }
         }
+        highlight = glow
+        art.addChild(glow)
+        // Sleeve cuff.
+        art.addChild(shape(c.roundRect(x: 56, y: 226, w: 94, h: 40, r: 15), fill: sleeve, stroke: ink, line: 6, z: 0.4))
+        art.addChild(shape(c.path("M70 240 H136"), stroke: UIColor(white: 1, alpha: 0.35), line: 5, z: 0.5))
     }
 
     required init?(coder aDecoder: NSCoder) { fatalError("not used") }
@@ -270,9 +270,15 @@ final class PartnerNode: SKNode {
                 add(shape(c.path(d), fill: accent, stroke: ink, line: 5))
             }
             add(shape(c.ellipse(cx: 150, cy: 66, rx: 42, ry: 42), fill: skin, stroke: ink, line: 6))
-        default: // beard
-            add(shape(c.path("M104 58 C104 26 126 10 150 10 C174 10 196 26 196 58 C196 44 180 34 150 34 C120 34 104 44 104 58 Z"), fill: hair, stroke: ink, line: 6))
-            add(shape(c.path("M108 74 q6 58 42 58 q36 0 42 -58 q-16 22 -42 22 q-26 0 -42 -22 Z"), fill: hair, stroke: ink, line: 6))
+        default: // robot
+            add(shape(c.path("M150 12 V-4"), stroke: ink, line: 6))
+            add(shape(c.ellipse(cx: 150, cy: -8, rx: 8, ry: 8), fill: accent, stroke: ink, line: 5))
+            add(shape(c.roundRect(x: 86, y: 46, w: 16, h: 30, r: 6), fill: hair, stroke: ink, line: 6))
+            add(shape(c.roundRect(x: 198, y: 46, w: 16, h: 30, r: 6), fill: hair, stroke: ink, line: 6))
+            add(shape(c.roundRect(x: 98, y: 10, w: 104, h: 100, r: 24), fill: skin, stroke: ink, line: 6))
+            add(shape(c.roundRect(x: 112, y: 40, w: 76, h: 38, r: 16), fill: UIColor(hex: "F4F8FC"), stroke: ink, line: 5))
+            add(shape(c.path("M132 96 h36"), stroke: hair, line: 5))
+            add(shape(c.roundRect(x: 136, y: 150, w: 28, h: 22, r: 7), fill: accent, stroke: ink, line: 5))
         }
 
         add(shape(c.ellipse(cx: 138, cy: 50, rx: 26, ry: 20), fill: skinHi.withAlphaComponent(0.22)))
@@ -289,7 +295,7 @@ final class PartnerNode: SKNode {
             add(eye)
         }
 
-        let my: CGFloat = p.look == "beard" ? 5 : 0
+        let my: CGFloat = 0
         smile = shape(c.path("M136 \(79 + my) Q150 \(92 + my) 164 \(79 + my)"), stroke: ink, line: 5)
         open = shape(c.ellipse(cx: 150, cy: 84 + my, rx: 10, ry: 9), fill: ink, stroke: ink, line: 3)
         frown = shape(c.path("M138 \(89 + my) Q150 \(80 + my) 162 \(89 + my)"), stroke: ink, line: 5)
