@@ -1,9 +1,10 @@
 import SwiftUI
 import SpriteKit
 
+/// The table itself. It deliberately does not observe the score: if this view re-rendered on
+/// every clap, SwiftUI would hand the scene back to SpriteKit mid-animation.
 struct GameView: View {
-    @EnvironmentObject var app: AppModel
-    @ObservedObject var session: GameSession
+    let session: GameSession
 
     var body: some View {
         GeometryReader { geo in
@@ -13,8 +14,7 @@ struct GameView: View {
                     .onAppear { applyInsets(geo) }
                     .onChange(of: geo.safeAreaInsets.top) { _ in applyInsets(geo) }
                     .onChange(of: geo.safeAreaInsets.bottom) { _ in applyInsets(geo) }
-                hud.padding(.horizontal, 14).padding(.top, 6).frame(maxWidth: 520)
-                if session.paused { pauseSheet }
+                GameHUD(session: session)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -23,6 +23,20 @@ struct GameView: View {
     private func applyInsets(_ geo: GeometryProxy) {
         session.scene.safeTop = geo.safeAreaInsets.top
         session.scene.safeBottom = geo.safeAreaInsets.bottom
+    }
+}
+
+/// Score bar and pause sheet. Only this part redraws when the score changes.
+struct GameHUD: View {
+    @EnvironmentObject var app: AppModel
+    @ObservedObject var session: GameSession
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            hud.padding(.horizontal, 14).padding(.top, 6).frame(maxWidth: 520)
+            if session.paused { pauseSheet }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private var hud: some View {
@@ -34,7 +48,7 @@ struct GameView: View {
                     Capsule().fill(Theme.ink).frame(width: 6, height: 17)
                     Capsule().fill(Theme.ink).frame(width: 6, height: 17)
                 }
-                .frame(width: 46, height: 42)
+                .frame(width: 46, height: 46)
             }
             .buttonStyle(ChipButtonStyle(radius: 15, depth: 4))
             .accessibilityLabel("Pause")
@@ -47,15 +61,18 @@ struct GameView: View {
         }
     }
 
+    /// Baloo has a very tall line box, so each line gets a fixed slot instead of its natural height.
     private func pill(label: String, value: String) -> some View {
-        VStack(spacing: -4) {
+        VStack(spacing: 2) {
             Text(label).font(Theme.heavy(9)).kerning(1.6).foregroundColor(Theme.muted)
-            Text(value).font(Theme.heavy(19)).foregroundColor(Theme.ink)
+                .fixedSize().frame(height: 9)
+            Text(value).font(Theme.heavy(20)).foregroundColor(Theme.ink)
+                .lineLimit(1).fixedSize().frame(height: 19)
         }
-        .frame(minWidth: 64)
-        .padding(.horizontal, 10)
-        .frame(height: 42)
-        .sticker(radius: 21, depth: 4)
+        .frame(minWidth: 62)
+        .padding(.horizontal, 14)
+        .frame(height: 50)
+        .sticker(radius: 25, depth: 4)
         .allowsHitTesting(false)
     }
 

@@ -251,6 +251,7 @@ final class GameScene: SKScene {
         rest[ObjectIdentifier(hand)] = r
         guard !holdingPose else { return }
         hand.removeAction(forKey: "pose")
+        hand.removeAction(forKey: "settle")
         hand.position = r.position
         hand.zRotation = r.rotation
         hand.xScale = r.scale * r.mirror
@@ -491,6 +492,8 @@ final class GameScene: SKScene {
         let grow = SKAction.scaleX(to: r.scale * r.mirror * factor, y: r.scale * factor, duration: 0.11)
         let group = SKAction.group([move, turn, grow])
         group.timingMode = .easeOut
+        // The way back runs under its own key. Sharing one key would cancel the clap before it starts.
+        hand.removeAction(forKey: "settle")
         hand.run(group, withKey: "pose")
     }
 
@@ -501,7 +504,8 @@ final class GameScene: SKScene {
         let size = SKAction.scaleX(to: r.scale * r.mirror, y: r.scale, duration: 0.18)
         let group = SKAction.group([move, turn, size])
         group.timingMode = .easeInEaseOut
-        hand.run(.sequence([.wait(forDuration: delay), group]), withKey: "pose")
+        if delay <= 0 { hand.removeAction(forKey: "pose") }
+        hand.run(.sequence([.wait(forDuration: delay), group]), withKey: "settle")
     }
 
     private func releaseHands() {
