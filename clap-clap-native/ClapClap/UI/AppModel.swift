@@ -1,4 +1,5 @@
 import SwiftUI
+import SpriteKit
 import Combine
 
 enum Screen: Equatable { case title, levels, daily, partners, shop, howTo, game, results }

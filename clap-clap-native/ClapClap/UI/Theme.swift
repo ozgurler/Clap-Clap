@@ -1,4 +1,5 @@
 import SwiftUI
+import SpriteKit
 import UIKit
 
 extension Color {
